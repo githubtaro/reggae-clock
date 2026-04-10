@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reggae Clock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:           #0d0d0d;
+      --surface:      #1a1a1a;
+      --rasta-red:    #e8272a;
+      --rasta-yellow: #f9c40a;
+      --rasta-green:  #2cb84b;
+      --white:        #f0ece0;
+      --glow-yellow:  rgba(249,196,10,0.4);
+      --glow-green:   rgba(44,184,75,0.3);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', monospace;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* ─── 背景パターン ─── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        repeating-linear-gradient(
+          60deg,
+          transparent,
+          transparent 60px,
+          rgba(255,255,255,0.012) 60px,
+          rgba(255,255,255,0.012) 61px
+        ),
+        repeating-linear-gradient(
+          -60deg,
+          transparent,
+          transparent 60px,
+          rgba(255,255,255,0.012) 60px,
+          rgba(255,255,255,0.012) 61px
+        );
+      pointer-events: none;
+    }
+
+    /* ─── アナログ時計コンテナ ─── */
+    .clock-wrapper {
+      position: relative;
+      width: min(52vmin, 340px);
+      height: min(52vmin, 340px);
+      margin-bottom: clamp(18px, 3vmin, 36px);
+    }
+
+    /* 外周レインボーリング */
+    .ring-outer {
+      position: absolute; inset: -6px;
+      border-radius: 50%;
+      background: conic-gradient(
+        var(--rasta-green)  0%   33%,
+        var(--rasta-yellow) 33%  66%,
+        var(--rasta-red)    66% 100%
+      );
+      animation: hue-spin 12s linear infinite;
+      filter: blur(0px);
+    }
+    @keyframes hue-spin {
+      from { filter: hue-rotate(0deg) brightness(1.1); }
+      to   { filter: hue-rotate(360deg) brightness(1.1); }
+    }
+
+    /* 盤面 */
+    .clock-face {
+      position: absolute; inset: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, #242424, #111 70%);
+      box-shadow:
+        inset 0 0 30px rgba(0,0,0,0.8),
+        0 0 40px rgba(0,0,0,0.6);
+    }
+
+    /* SVG 時計本体 */
+    .clock-svg {
+      position: absolute; inset: 8px;
+      width: calc(100% - 16px);
+      height: calc(100% - 16px);
+      border-radius: 50%;
+      overflow: visible;
+    }
+
+    /* ─── デジタル時刻 ─── */
+    .digital-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      line-height: 1;
+      margin-bottom: clamp(10px, 2vmin, 22px);
+    }
+    .digital-time {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: clamp(48px, 9vw, 100px);
+      color: var(--rasta-yellow);
+      letter-spacing: 0.04em;
+      text-shadow:
+        0 0 20px var(--glow-yellow),
+        0 0 60px var(--glow-yellow),
+        0 0 5px rgba(255,255,255,0.3);
+    }
+    .digital-colon {
+      font-family: 'Orbitron', monospace;
+      font-weight: 900;
+      font-size: clamp(48px, 9vw, 100px);
+      color: var(--rasta-yellow);
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 20px var(--glow-yellow);
+      animation: blink 1s step-end infinite;
+      margin: 0 2px;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.15; }
+    }
+
+    /* ─── 日付・曜日 ─── */
+    .date-line {
+      font-family: 'Bebas Neue', 'Orbitron', sans-serif;
+      font-size: clamp(18px, 3.2vw, 36px);
+      letter-spacing: 0.15em;
+      color: var(--rasta-green);
+      text-shadow:
+        0 0 16px var(--glow-green),
+        0 0 40px var(--glow-green);
+    }
+
+    /* ─── フルスクリーンボタン ─── */
+    .fs-btn {
+      position: fixed;
+      bottom: 20px; right: 24px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.35);
+      font-size: 11px;
+      font-family: 'Orbitron', monospace;
+      letter-spacing: 0.1em;
+      padding: 7px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .fs-btn:hover {
+      background: rgba(249,196,10,0.12);
+      border-color: var(--rasta-yellow);
+      color: var(--rasta-yellow);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- アナログ時計 -->
+  <div class="clock-wrapper">
+    <div class="ring-outer"></div>
+    <div class="clock-face"></div>
+    <svg class="clock-svg" viewBox="0 0 200 200" id="analogSvg">
+
+      <!-- 目盛り -->
+      <g id="ticks"></g>
+
+      <!-- 中心発光 -->
+      <circle cx="100" cy="100" r="52" fill="none"
+        stroke="rgba(249,196,10,0.04)" stroke-width="32"/>
+
+      <!-- 時針 -->
+      <line id="hourHand"
+        x1="100" y1="100" x2="100" y2="48"
+        stroke="#f0ece0" stroke-width="5.5"
+        stroke-linecap="round"
+        style="transform-origin:100px 100px"/>
+
+      <!-- 分針 -->
+      <line id="minHand"
+        x1="100" y1="100" x2="100" y2="32"
+        stroke="#2cb84b" stroke-width="3.5"
+        stroke-linecap="round"
+        style="transform-origin:100px 100px;
+               filter:drop-shadow(0 0 4px #2cb84b)"/>
+
+      <!-- 秒針 -->
+      <line id="secHand"
+        x1="100" y1="112" x2="100" y2="26"
+        stroke="#e8272a" stroke-width="2"
+        stroke-linecap="round"
+        style="transform-origin:100px 100px;
+               filter:drop-shadow(0 0 6px #e8272a)"/>
+
+      <!-- センタードット -->
+      <circle cx="100" cy="100" r="5"   fill="#f9c40a"/>
+      <circle cx="100" cy="100" r="2.5" fill="#0d0d0d"/>
+    </svg>
+  </div>
+
+  <!-- デジタル時刻 -->
+  <div class="digital-wrapper" aria-live="polite">
+    <span class="digital-time" id="dHour">00</span>
+    <span class="digital-colon">:</span>
+    <span class="digital-time" id="dMin">00</span>
+    <span class="digital-colon" id="secColon">:</span>
+    <span class="digital-time" id="dSec">00</span>
+  </div>
+
+  <!-- 日付 -->
+  <div class="date-line" id="dateLine">---- 年 -- 月 -- 日（-）</div>
+
+  <!-- フルスクリーン -->
+  <button class="fs-btn" id="fsBtn" title="F キーでも切替可">FULLSCREEN</button>
+
+<script>
+  // ─── 目盛り生成 ───────────────────────────────────────────────
+  (function buildTicks() {
+    const g = document.getElementById('ticks');
+    for (let i = 0; i < 60; i++) {
+      const ang = (i / 60) * 360;
+      const isMajor = i % 5 === 0;
+      const len   = isMajor ? 10 : 5;
+      const r1    = 93;
+      const r2    = r1 - len;
+      const rad   = (ang - 90) * Math.PI / 180;
+      const x1 = 100 + r1 * Math.cos(rad);
+      const y1 = 100 + r1 * Math.sin(rad);
+      const x2 = 100 + r2 * Math.cos(rad);
+      const y2 = 100 + r2 * Math.sin(rad);
+
+      let stroke;
+      if (i === 0)                    stroke = '#f9c40a'; // 12時: yellow
+      else if (i % 15 === 0)         stroke = '#e8272a'; // 3,6,9時: red
+      else if (isMajor)               stroke = '#2cb84b'; // 他の5分: green
+      else                            stroke = 'rgba(240,236,224,0.18)';
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+      line.setAttribute('stroke', stroke);
+      line.setAttribute('stroke-width', isMajor ? '2.2' : '1');
+      line.setAttribute('stroke-linecap', 'round');
+      g.appendChild(line);
+    }
+  })();
+
+  // ─── 時計更新 ─────────────────────────────────────────────────
+  const hourHand = document.getElementById('hourHand');
+  const minHand  = document.getElementById('minHand');
+  const secHand  = document.getElementById('secHand');
+  const dHour    = document.getElementById('dHour');
+  const dMin     = document.getElementById('dMin');
+  const dSec     = document.getElementById('dSec');
+  const dateLine = document.getElementById('dateLine');
+
+  const DOW_JA = ['日','月','火','水','木','金','土'];
+  const pad2   = n => String(n).padStart(2,'0');
+
+  let lastDate = '';
+
+  function tick() {
+    const now  = new Date();
+    const h    = now.getHours();
+    const m    = now.getMinutes();
+    const s    = now.getSeconds();
+    const ms   = now.getMilliseconds();
+
+    // アナログ（秒針はミリ秒でなめらかに）
+    const secDeg  = (s + ms/1000) * 6;
+    const minDeg  = (m + (s + ms/1000)/60) * 6;
+    const hourDeg = ((h % 12) + m/60) * 30;
+
+    hourHand.style.transform = `rotate(${hourDeg}deg)`;
+    minHand.style.transform  = `rotate(${minDeg}deg)`;
+    secHand.style.transform  = `rotate(${secDeg}deg)`;
+
+    // デジタル（秒単位で更新）
+    dHour.textContent = pad2(h);
+    dMin.textContent  = pad2(m);
+    dSec.textContent  = pad2(s);
+
+    // 日付（日付変更時のみ DOM 更新）
+    const dateKey = `${now.getFullYear()}${now.getMonth()}${now.getDate()}`;
+    if (dateKey !== lastDate) {
+      lastDate = dateKey;
+      const dow = DOW_JA[now.getDay()];
+      dateLine.textContent =
+        `${now.getFullYear()}年${pad2(now.getMonth()+1)}月${pad2(now.getDate())}日（${dow}）`;
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+
+  // ─── フルスクリーン ───────────────────────────────────────────
+  const fsBtn = document.getElementById('fsBtn');
+
+  function toggleFS() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+      fsBtn.textContent = 'EXIT FULL';
+    } else {
+      document.exitFullscreen();
+      fsBtn.textContent = 'FULLSCREEN';
+    }
+  }
+
+  fsBtn.addEventListener('click', toggleFS);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'f' || e.key === 'F') toggleFS();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    fsBtn.textContent = document.fullscreenElement ? 'EXIT FULL' : 'FULLSCREEN';
+  });
+</script>
+</body>
+</html>
